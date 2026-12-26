@@ -1,3 +1,4 @@
+from math import fsum
 from typing import List, Dict, Optional, Union, Tuple, Type
 
 from deepeval.metrics.indicator import metric_progress_indicator
@@ -649,15 +650,18 @@ class ToolCorrectnessMetric(BaseMetric):
             return 1.0
         if self.should_exact_match:
             return 1.0 if dict1 == dict2 else 0.0
-        match_score = 0
+        contributions = []
         matched_keys = set(dict1.keys()).intersection(set(dict2.keys()))
         total_keys = set(dict1.keys()).union(set(dict2.keys()))
         for key in matched_keys:
             if dict1[key] == dict2[key]:
-                match_score += 1
+                contributions.append(1.0)
             elif isinstance(dict1[key], dict) and isinstance(dict2[key], dict):
-                match_score += self._compare_dicts(dict1[key], dict2[key])
-        return match_score / len(total_keys)
+                contributions.append(
+                    self._compare_dicts(dict1[key], dict2[key])
+                )
+        # Nested matches can contribute fractions even before normalization.
+        return fsum(contributions) / len(total_keys)
 
     ##################################################
     ### Others #######################################

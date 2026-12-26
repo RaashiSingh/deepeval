@@ -141,6 +141,23 @@ def test_half_matching_parameters_pass_at_default_threshold():
     assert metric.success is True
 
 
+def test_nested_parameter_matches_pass_at_threshold():
+    # Each group matches four of five fields. Repeatedly adding 0.8 can
+    # put the final score just below the threshold.
+    expected = {f"group{i}": dict.fromkeys("abcde", 1) for i in range(10)}
+    called = {f"group{i}": dict.fromkeys("abcd", 1) for i in range(10)}
+    case = _conversation(
+        [ToolCall(name="update", input_parameters=called)],
+        expected_tools=[ToolCall(name="update", input_parameters=expected)],
+    )
+    metric = ConversationToolCorrectnessMetric(
+        threshold=0.8, evaluation_params=[ToolCallParams.INPUT_PARAMETERS]
+    )
+
+    assert metric.measure(case, _show_indicator=False) == 0.8
+    assert metric.success is True
+
+
 def test_strict_mode_zeroes_a_partial_score():
     metric = ConversationToolCorrectnessMetric(strict_mode=True)
     score = metric.measure(
